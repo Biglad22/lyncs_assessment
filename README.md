@@ -1,73 +1,155 @@
-# React + TypeScript + Vite
+# Personal Finance Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A simple personal finance tracker built with React + TypeScript + Vite. The app helps users visualize monthly income and expenses, manage transactions, and explore spending by category.
 
-Currently, two official plugins are available:
+## Key Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Track transactions (income and expenses)
+- Categorize transactions and assign colors to categories
+- Monthly summary and charts (bar/pie)
+- Create and edit transactions
+- Lightweight, component-driven UI
 
-## React Compiler
+## Tech stack
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+- React + TypeScript
+- Vite
+- CSS for styling
 
-## Expanding the ESLint configuration
+## App architecture (high-level)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Pages / Routes: top-level screens (Home, Transactions, Balance, Expense breakdown, Individual transaction)
+- Components: small, focused UI components (cards, charts, modals, form fields)
+- Lib / Utils: formatting helpers, date and currency helpers
+- Types: shared TypeScript types for domain models
+- Assets / Data: static assets and sample data for development
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Component responsibilities
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Pages: orchestrate data loading and pass data into presentational components
+- Presentational components: render UI and emit events
+- Containers / modals: handle forms and validation
+- Utilities: provide small pure helpers for formatting and aggregation
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Folder structure
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The project follows a predictable folder layout (existing):
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- src/
+  - assets/ (images, dummy data)
+  - components/
+    - balance-page/ (charts, top-up modal)
+    - expense-page/ (category icons, category list)
+    - home/ (summary cards, wallet card)
+    - nav/ (navigation components)
+    - transactions/ (transaction list, card, modals, charts)
+    - ui/ (reusable UI atoms: inputs, buttons, labels, dialogs, etc.)
+  - lib/ (formatters, utility functions)
+  - routes/ (page components used by the router)
+  - styles/ (global CSS)
+  - types/ (TypeScript domain types)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Data modeling recommendations
+
+Keep data normalized and minimal. Core models:
+
+- ExpenseCategory
+  - id: string (UUID)
+  - name: string (e.g., "Groceries")
+  - color: string (HEX or CSS color, e.g., "#FF6B6B")
+  - icon?: string (optional icon id or URL)
+  - parentId?: string (optional, for hierarchical categories)
+
+- Transaction
+  - id: string (UUID)
+  - amount: number (positive for income, negative for expense OR use type)
+  - type: 'income' | 'expense'
+  - date: string (ISO 8601)
+  - description?: string
+  - categoryId?: string (references ExpenseCategory.id)
+  - walletId?: string (if multiple wallets/accounts)
+
+- Wallet / Account (optional)
+  - id: string
+  - name: string
+  - balance: number
+
+Principles
+
+- Reference categories by id on transactions rather than embedding full category objects. This keeps storage small and enables category updates (like color changes) to apply to all related transactions.
+- Store color on the category object. When rendering a transaction, look up category.color. Do not store color redundantly on each transaction.
+- Allow transactions to have a null/unknown category (e.g., Uncategorized) and treat that as a special category id.
+
+Color and category handling best practices
+
+- Provide a curated palette of accessible colors (use visually distinct hues and ensure color contrast for labels).
+- Store colors as hex strings on category records (e.g. "#4F46E5").
+- When users create custom categories, assign them either a color chosen by the user or an automatically-picked color from the palette.
+- Avoid using color as the unique identifier for categories — use an id instead.
+- For charts, consistently map category.id -> color so colors do not shift between renders.
+- Offer an "Uncategorized" default category with a neutral color.
+
+Example TypeScript types (conceptual)
+
+interface ExpenseCategory {
+  id: string;
+  name: string;
+  color: string; // '#rrggbb'
+  icon?: string;
+}
+
+interface Transaction {
+  id: string;
+  amount: number;
+  type: 'income' | 'expense';
+  date: string; // ISO
+  description?: string;
+  categoryId?: string;
+}
+
+Data flow for rendering a transaction list or chart
+
+1. Load transactions and categories (from local storage, API, or dummy data).
+2. Build a category map: Record<string, ExpenseCategory> for O(1) lookups.
+3. For each transaction, resolve category: const cat = categoriesMap[transaction.categoryId] || defaultCategory
+4. Render transaction with cat.name and cat.color
+5. For charts, aggregate by categoryId, then map aggregated rows to colors using the same categoriesMap
+
+Storage & sync
+
+- If storing locally, keep two separate arrays: categories[] and transactions[].
+- For remote APIs, provide endpoints to CRUD categories and transactions separately.
+
+Implementation tips
+
+- Keep the color palette centralized (lib/colors.ts) and import it where needed.
+- Normalize data in state (e.g., use a categories map and a transactions list) to simplify lookups and updates.
+- Persist only ids and primitive values; use lookups to display related metadata.
+
+## What I built and why
+
+A lightweight personal finance tracker that lets users record transactions, group them by categories, and visualize monthly income and expenses with charts. Design choices were driven by simplicity, performance, and maintainability:
+
+- Normalized data (categories separate from transactions) keeps updates simple and storage compact.
+- Category color is stored on the category object so a single change updates all related transactions and charts.
+- Centralized color palette (lib/colors.ts) ensures consistent visuals across components and charts.
+- Component-driven structure keeps UI small, testable, and reusable.
+
+I used the RADIO approach to design the system.
+
+## What I'd improve with more time
+
+- Add offline mode with local cache + sync and conflict resolution.
+- Implement robust data fetching (remote API), optimistic updates, and background sync.
+- Add internationalization: multi-currency support and translations for different languages.
+- Improve accessibility, add automated tests, and refine UX (category suggestions, better onboarding).
+
+## Challenges faced
+
+The major challenge was deciding on the UI design — balancing clarity, compactness, color choices, and responsive behavior for different screen sizes.
+
+## Time spent (approx.)
+
+Approximately 24 hours
+
+
