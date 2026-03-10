@@ -101,7 +101,7 @@ interface ExpenseCategory {
 interface Transaction {
   id: string;
   amount: number;
-  type: 'income' | 'expense';
+  category:ExpenseCategory
   date: string; // ISO
   description?: string;
   categoryId?: string;
