@@ -6,23 +6,23 @@
 @custom-variant dark (&:is(.dark *));
 
 :root{
-    --primary-hsl:15 99 61;
-    --secondary-hsl:263 92 58;
-    --tertiary-hsl:238 21 24;
+    --primary-hsl:263 92 58;
+    --secondary-hsl:15 99 61;
+    --accent-hsl:238 21 24;
     --background:oklch(1 0 0);
     --foreground:oklch(0.145 0 0);
     --card:oklch(1 0 0);
     --card-foreground:oklch(0.145 0 0);
     --popover:oklch(1 0 0);
     --popover-foreground:oklch(0.145 0 0);
-    --primary:oklch(0.205 0 0);
+    --primary:hsl(var(--primary-hsl));
+    --secondary:hsl(var(--secondary-hsl));
+    --accent:hsl(var(--accent-hsl));
     --primary-foreground:oklch(0.985 0 0);
-    --secondary:oklch(0.97 0 0);
-    --secondary-foreground:oklch(0.205 0 0);
+    --secondary-foreground:oklch(0.985 0 0);
     --muted:oklch(0.97 0 0);
     --muted-foreground:oklch(0.556 0 0);
-    --accent:oklch(0.97 0 0);
-    --accent-foreground:oklch(0.205 0 0);
+    --accent-foreground:oklch(0.985 0 0);
     --destructive:oklch(0.58 0.22 27);
     --border:oklch(0.922 0 0);
     --input:oklch(0.922 0 0);
@@ -43,12 +43,6 @@
     --sidebar-ring:oklch(0.708 0 0);
 }
 
-@theme{
-    --color-primary:hsl(var(--primary-hsl));
-    --color-secondary:hsl(var(--secondary-hsl));
-    --color-tertiary:hsl(var(--tertiary-hsl));
-
-}
 
 .dark {
     --background:oklch(0.145 0 0);
@@ -136,4 +130,33 @@
   html {
     @apply font-sans;
     }
+  
+  h1{
+    @apply text-4xl sm:text-5xl;
+  }
+  h2{
+    @apply text-3xl sm:text-4xl;
+  }
+  h3{
+    @apply text-2xl sm:text-3xl;
+  }
+  h4{
+    @apply text-xl sm:text-2xl;
+  }
+  h5{
+    @apply text-lg sm:text-xl;
+  }
+  h6{
+    @apply text-base sm:text-lg;
+  }
+  p, a, li, button{
+    @apply text-sm sm:text-base;
+  }
+  small{
+    @apply text-xs sm:text-sm;
+  }
+  button{
+    @apply uppercase cursor-pointer;
+  }
+
 }
